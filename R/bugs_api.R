@@ -166,7 +166,8 @@ bugs_in_dir <- function(dir, expr) {
 #'   them such as `"b[2]"`. `NULL` monitors every unobserved stochastic
 #'   variable. `"deviance"` monitors the deviance.
 #' @param model.file The model: a file name, a character vector of BUGS code,
-#'   or an R function whose body is the model (as in R2jags).
+#'   or an R function whose body is the model (as in R2jags). It has no
+#'   default; the file is only read.
 #' @param n.chains,n.iter,n.burnin,n.thin Chains, iterations per chain
 #'   (including burn-in), burn-in and thinning, with R2jags's defaults.
 #' @param DIC Monitor the deviance and compute DIC with R2jags's penalty: half
@@ -195,7 +196,7 @@ bugs_in_dir <- function(dir, expr) {
 #'             n.chains = 2, n.iter = 1000, jags.seed = 1)
 #' fit$BUGSoutput$summary
 #' @export
-jags <- function(data, inits = NULL, parameters.to.save = NULL, model.file = "model.bug", n.chains = 3, n.iter = 2000,
+jags <- function(data, inits = NULL, parameters.to.save = NULL, model.file, n.chains = 3, n.iter = 2000,
                  n.burnin = floor(n.iter / 2), n.thin = max(1, floor((n.iter - n.burnin) / 1000)), DIC = TRUE, pD = FALSE,
                  working.directory = NULL, jags.seed = 123, n.adapt = if (n.burnin > 0) 0L else 100L,
                  cores = getOption("mc.cores", 1L), refresh = 0L, digits = 5, ...) {
@@ -250,11 +251,12 @@ jags <- function(data, inits = NULL, parameters.to.save = NULL, model.file = "mo
 #'   mu ~ dnorm(0, 1.0E-4)
 #'   tau ~ dgamma(0.01, 0.01)
 #' }"
-#' fit <- bugs(list(y = c(1.2, 0.8, 1.9, 1.1), N = 4), list(list(mu = 0, tau = 1), list(mu = 1, tau = 2)),
-#'             c("mu", "tau"), 1000, code, n.chains = 2)
+#' inits <- list(list(mu = 0, tau = 1), list(mu = 1, tau = 2))
+#' fit <- bugs(list(y = c(1.2, 0.8, 1.9, 1.1), N = 4), inits, c("mu", "tau"), 1000, code,
+#'             n.chains = 2)
 #' fit$summary
 #' @export
-bugs <- function(data, inits, parameters.to.save, n.iter, model.file = "model.txt", n.chains = 3, n.burnin = floor(n.iter / 2),
+bugs <- function(data, inits, parameters.to.save, n.iter, model.file, n.chains = 3, n.burnin = floor(n.iter / 2),
                  n.thin = 1, saveExec = FALSE, restart = FALSE, debug = FALSE, DIC = TRUE, digits = 5, codaPkg = FALSE,
                  working.directory = NULL, clearWD = FALSE, bugs.seed = 1, summary.only = FALSE, save.history = FALSE,
                  over.relax = FALSE, cores = getOption("mc.cores", 1L), refresh = 0L, ...) {

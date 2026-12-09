@@ -9,6 +9,11 @@
 # In "vec" mode the loop variables are vectors over the rows and every
 # operation is elementwise; in "loop" mode the rows are evaluated one at a
 # time (vector valued functions, ranges, multivariate distributions).
+#
+# The functions run in an environment of their own (fenv in bugs_codegen())
+# that holds these names, so R CMD check is told they are bound there.
+utils::globalVariables(c("S", "args_f", "bounds_f", "btype", "cdf", "cells", "cellv", "cobs",
+                         "discrete", "shape", "value", "var"))
 
 # ---- functions --------------------------------------------------------------------------
 # elementwise: whether the function acts on each element (so that it can be

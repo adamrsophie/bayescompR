@@ -12,7 +12,6 @@ bayescomp_pdmp(
   iter_sampling = 1000L,
   refresh_rate = NULL,
   grid_size = 10L,
-  dt = NULL,
   init = 2,
   seed = NULL,
   cores = getOption("mc.cores", 1L),
@@ -33,9 +32,6 @@ ergodicity) and an optional small refreshment for \code{"zigzag"}.}
 
 \item{grid_size}{Number of grid intervals of the rate bound over one
 horizon; each costs one gradient.}
-
-\item{dt}{Deprecated and ignored; event times no longer use a fixed
-integration step.}
 }
 \value{
 A \code{bayescomp_fit} with method \code{"pdmp"} and elements \code{events}

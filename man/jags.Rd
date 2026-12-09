@@ -8,7 +8,7 @@ jags(
   data,
   inits = NULL,
   parameters.to.save = NULL,
-  model.file = "model.bug",
+  model.file,
   n.chains = 3,
   n.iter = 2000,
   n.burnin = floor(n.iter/2),
@@ -38,7 +38,8 @@ them such as \code{"b[2]"}. \code{NULL} monitors every unobserved stochastic
 variable. \code{"deviance"} monitors the deviance.}
 
 \item{model.file}{The model: a file name, a character vector of BUGS code,
-or an R function whose body is the model (as in R2jags).}
+or an R function whose body is the model (as in R2jags). It has no
+default; the file is only read.}
 
 \item{n.chains, n.iter, n.burnin, n.thin}{Chains, iterations per chain
 (including burn-in), burn-in and thinning, with R2jags's defaults.}

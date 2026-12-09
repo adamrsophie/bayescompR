@@ -22,8 +22,6 @@
 #'   ergodicity) and an optional small refreshment for `"zigzag"`.
 #' @param grid_size Number of grid intervals of the rate bound over one
 #'   horizon; each costs one gradient.
-#' @param dt Deprecated and ignored; event times no longer use a fixed
-#'   integration step.
 #' @details The bouncy particle sampler mixes slowly on heavy tailed
 #'   targets: in the tails the gradient is weak, so the process drifts back
 #'   slowly and single excursions can last hundreds of time units. On a 2-d
@@ -51,11 +49,10 @@
 #' mean(bayescomp_extract(fit, "mu"))
 #' @export
 bayescomp_pdmp <- function(model, method = c("zigzag", "bps"), chains = 4L, iter_warmup = 500L,
-                           iter_sampling = 1000L, refresh_rate = NULL, grid_size = 10L, dt = NULL, init = 2, seed = NULL,
+                           iter_sampling = 1000L, refresh_rate = NULL, grid_size = 10L, init = 2, seed = NULL,
                            cores = getOption("mc.cores", 1L), refresh = 0L) {
   check_model(model)
   method <- match.arg(method)
-  if (!is.null(dt)) warning("'dt' is deprecated and ignored: event times are simulated by thinning", call. = FALSE)
   grid_size <- as_count(grid_size, "grid_size", 2L)
   n <- model$dim
   if (n == 0L) stop("the model has no parameters", call. = FALSE)

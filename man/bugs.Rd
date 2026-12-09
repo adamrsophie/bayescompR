@@ -9,7 +9,7 @@ bugs(
   inits,
   parameters.to.save,
   n.iter,
-  model.file = "model.txt",
+  model.file,
   n.chains = 3,
   n.burnin = floor(n.iter/2),
   n.thin = 1,
@@ -45,7 +45,8 @@ variable. \code{"deviance"} monitors the deviance.}
 \item{n.iter}{Iterations per chain, including the burn-in.}
 
 \item{model.file}{The model: a file name, a character vector of BUGS code,
-or an R function whose body is the model (as in R2jags).}
+or an R function whose body is the model (as in R2jags). It has no
+default; the file is only read.}
 
 \item{n.chains}{Number of chains.}
 
@@ -90,7 +91,8 @@ code <- "model {
   mu ~ dnorm(0, 1.0E-4)
   tau ~ dgamma(0.01, 0.01)
 }"
-fit <- bugs(list(y = c(1.2, 0.8, 1.9, 1.1), N = 4), list(list(mu = 0, tau = 1), list(mu = 1, tau = 2)),
-            c("mu", "tau"), 1000, code, n.chains = 2)
+inits <- list(list(mu = 0, tau = 1), list(mu = 1, tau = 2))
+fit <- bugs(list(y = c(1.2, 0.8, 1.9, 1.1), N = 4), inits, c("mu", "tau"), 1000, code,
+            n.chains = 2)
 fit$summary
 }

@@ -47,8 +47,8 @@ sim <- function(i) {
   mu <- rnorm(1)
   list(parameters = list(mu = mu), data = list(N = 5, y = rnorm(5, mu)))
 }
-s <- bayescomp_sbc(code, sim, n_sims = 20, max_rank = 49, seed = 1,
-                   chains = 1, iter_warmup = 200, iter_sampling = 490, refresh = 0)
+s <- bayescomp_sbc(code, sim, n_sims = 10, max_rank = 49, seed = 1,
+                   chains = 1, iter_warmup = 150, iter_sampling = 245, refresh = 0)
 s
 }
 }
