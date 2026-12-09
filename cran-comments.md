@@ -55,11 +55,15 @@ release.
 * New submission.
 * Possibly misspelled words in DESCRIPTION: all are correct. Betancourt,
   Gelman, Vehtari and Zhang are author names of the cited references, and
-  "et al" belongs to those citations; Langevin, Riemannian,
-  microcanonical, variational, zig and zag name sampling and inference
-  methods (Langevin dynamics, Riemannian manifold Hamiltonian Monte Carlo,
-  microcanonical Langevin Monte Carlo, variational inference, the zig-zag
-  sampler); backends and prebuilt are standard software terms.
+  "et al" belongs to those citations; Jacobian, Langevin, Riemannian,
+  microcanonical, variational, zig and zag name mathematical objects and
+  sampling and inference methods (the Jacobian adjustment, Langevin
+  dynamics, Riemannian manifold Hamiltonian Monte Carlo, microcanonical
+  Langevin Monte Carlo, variational inference, the zig-zag sampler); MCMC
+  is explained in the Description; OpenBUGS and rjags are parts of the
+  package names 'R2OpenBUGS' and 'rjags'; NumFOCUS is the name of the
+  organization that holds the 'Stan' trademark; backends and prebuilt are
+  standard software terms.
 
 ## Notes for the reviewers
 

@@ -208,12 +208,14 @@ native_download <- function(url, dest, quiet = TRUE) {
 bayescomp_remove_backend <- function(backend = c("cranelift", "llvm"), dir) {
   backend <- match.arg(backend)
   native_check_dir(dir)
-  rec <- .backends[[backend]]
-  if (!is.null(rec) && isTRUE(rec$downloaded)) rm(list = backend, envir = .backends)
   f <- native_file_in(dir, backend)
-  w <- native_where[[backend]]
-  if (!is.null(w) && identical(normalizePath(w, mustWork = FALSE), normalizePath(f, mustWork = FALSE)))
-    rm(list = backend, envir = native_where)
+  # unregistered only when the library in use is the one removed
+  cur <- native_file(backend)
+  if (!is.na(cur) && identical(normalizePath(cur, mustWork = FALSE), normalizePath(f, mustWork = FALSE))) {
+    rec <- .backends[[backend]]
+    if (!is.null(rec) && isTRUE(rec$downloaded)) rm(list = backend, envir = .backends)
+    if (!is.null(native_where[[backend]])) rm(list = backend, envir = native_where)
+  }
   done <- file.exists(f) && unlink(f) == 0L
   # the directories the installer made go too when empty
   for (d in c(dirname(f), native_root(dir))) if (dir.exists(d) && !length(list.files(d, all.files = TRUE, no.. = TRUE))) unlink(d, recursive = TRUE)
