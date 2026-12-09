@@ -4,21 +4,25 @@
 \alias{bayescomp_remove_backend}
 \title{Remove an installed native backend}
 \usage{
-bayescomp_remove_backend(backend = c("cranelift", "llvm"))
+bayescomp_remove_backend(backend = c("cranelift", "llvm"), dir)
 }
 \arguments{
 \item{backend}{\code{"cranelift"} or \code{"llvm"}.}
+
+\item{dir}{The directory the backend was installed into.}
 }
 \value{
 Invisibly, \code{TRUE} when a library was removed.
 }
 \description{
 Unregisters a backend installed with \code{\link[=bayescomp_install_backend]{bayescomp_install_backend()}} and
-deletes its library. A library already loaded in the session stays in
-memory until R restarts (on Windows the file can only be deleted then).
+deletes its library from \code{dir}, with the directories the installer made
+there when they are left empty. A library already loaded in the session
+stays in memory until R restarts (on Windows the file can only be deleted
+then).
 }
 \examples{
 \dontrun{
-bayescomp_remove_backend("cranelift")
+bayescomp_remove_backend("cranelift", dir = tempdir())
 }
 }

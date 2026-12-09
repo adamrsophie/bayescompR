@@ -6,6 +6,7 @@
 \usage{
 bayescomp_install_backend(
   backend = c("cranelift", "llvm"),
+  dir,
   path = NULL,
   force = FALSE,
   quiet = FALSE
@@ -13,6 +14,9 @@ bayescomp_install_backend(
 }
 \arguments{
 \item{backend}{\code{"cranelift"} or \code{"llvm"}.}
+
+\item{dir}{Directory to install into; it has no default. The library is
+written to \verb{<dir>/backends/<release>/}.}
 
 \item{path}{Install a library built locally (for example with \verb{cargo build -p bcn-ffi --features cranelift} in bayescomp-native-rs) instead
 of downloading one; its checksum is not checked.}
@@ -27,13 +31,20 @@ Invisibly, the path of the installed library.
 \description{
 Downloads the prebuilt shared library of a native backend from the
 releases of \url{https://github.com/adamrsophie/bayescomp-native-rs}, checks
-its checksum, stores it in the user data directory
-(\code{tools::R_user_dir("bayescompR", "data")}) and registers the backend, so
-models can then be built with \code{backend = "cranelift"} or \code{"llvm"}. The
-backend is registered again in every later session. Nothing is
-downloaded unless this function is called.
+its checksum, stores it below \code{dir} and registers the backend, so models
+can then be built with \code{backend = "cranelift"} or \code{"llvm"}. Nothing is
+downloaded or written unless this function is called, and nothing is
+written outside \code{dir} and the session's temporary directory.
 }
 \details{
+With \code{dir = tempdir()} the library lasts for the session. To keep it,
+install it in a directory that persists, such as
+\code{tools::R_user_dir("bayescompR", "data")}: a library there, or in the
+directory named by \code{options(bayescompR.backend_dir = )}, is registered
+when the package is loaded in later sessions. A library in another
+directory is registered by calling this function again with the same
+\code{dir}, which does not download it again.
+
 The native backends evaluate the log density and its gradient in compiled
 code; constraining, generated quantities and random numbers stay in R, so
 sampling needs \code{allow_fallback = TRUE}. Programs with features the native
@@ -50,12 +61,14 @@ Cranelift libraries need glibc 2.28 or newer on Linux and macOS 11 or
 newer. The LLVM libraries link LLVM statically; on Linux they need glibc
 2.35 or newer, libstdc++, zlib, zstd, libffi and libxml2
 (\code{libxml2.so.2}, which distributions with libxml2 2.14 or newer, such as
-Ubuntu 26.04, no longer ship), and on macOS they are built and tested on macOS 15 (Apple silicon). Installing
-removes the libraries of other releases from the user data directory.
+Ubuntu 26.04, no longer ship), and on macOS they are built and tested on
+macOS 15 (Apple silicon). Installing removes the libraries of other
+releases of this package from \code{dir} (directories \verb{backends/v*} holding
+only backend libraries); no other file is touched.
 }
 \examples{
 \dontrun{
-bayescomp_install_backend("cranelift")
+bayescomp_install_backend("cranelift", dir = tempdir())
 m <- bayescomp_model("parameters { real mu; } model { mu ~ normal(0, 1); }",
                      backend = "cranelift", allow_fallback = TRUE)
 bayescomp_validate_backend(m)

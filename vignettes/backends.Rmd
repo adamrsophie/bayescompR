@@ -33,13 +33,18 @@ repository.
 bayescompR itself has no compiled code. `bayescomp_install_backend()`
 downloads the prebuilt shared library of a backend for your operating
 system and architecture from the releases of bayescomp-native-rs, checks
-its checksum and stores it in `tools::R_user_dir("bayescompR", "data")`.
-The backend is registered at once and again whenever bayescompR is loaded;
-nothing is downloaded unless you call the function.
+its checksum, stores it in the directory you give as `dir` and registers
+the backend. Nothing is downloaded or written unless you call the function.
+With `dir = tempdir()` the library lasts for the session. A library
+installed in `tools::R_user_dir("bayescompR", "data")`, or in the directory
+named by `options(bayescompR.backend_dir = )`, is registered again whenever
+bayescompR is loaded.
 
 ```{r, eval = FALSE}
-bayescomp_install_backend("cranelift")
-bayescomp_install_backend("llvm")
+# for this session only
+bayescomp_install_backend("cranelift", dir = tempdir())
+# kept for later sessions
+bayescomp_install_backend("llvm", dir = tools::R_user_dir("bayescompR", "data"))
 bayescomp_backends()
 ```
 
@@ -69,10 +74,11 @@ cargo build --release -p bcn-ffi --features cranelift
 
 ```{r, eval = FALSE}
 # libbcn_ffi.so on Linux, libbcn_ffi.dylib on macOS, bcn_ffi.dll on Windows
-bayescomp_install_backend("cranelift", path = "target/release/libbcn_ffi.so")
+bayescomp_install_backend("cranelift", dir = tools::R_user_dir("bayescompR", "data"),
+                          path = "target/release/libbcn_ffi.so")
 ```
 
-`bayescomp_remove_backend()` deletes an installed library.
+`bayescomp_remove_backend(dir = )` deletes a library installed in `dir`.
 
 `options(bayescompR.native_engine = "interpreter")` runs the native
 runtime's reference interpreter instead of the JIT compiler, which is

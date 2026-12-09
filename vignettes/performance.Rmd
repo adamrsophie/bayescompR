@@ -220,7 +220,7 @@ end, since the sampler itself stays in R. Vectorize first; then try a
 native backend:
 
 ```{r, eval = FALSE}
-bayescomp_install_backend("cranelift")   # once
+bayescomp_install_backend("cranelift", dir = tools::R_user_dir("bayescompR", "data"))   # once
 m <- bayescomp_model(code, data, backend = "cranelift", allow_fallback = TRUE)
 bayescomp_validate_backend(m)
 ```

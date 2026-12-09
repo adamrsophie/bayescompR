@@ -10,7 +10,6 @@
 native_release <- "v0.1.0"
 native_abi <- 2L
 native_engines <- c(interpreter = 0L, cranelift = 1L, llvm = 2L)
-native_state <- new.env(parent = emptyenv())
 
 # SHA-256 checksums of the assets of release native_release
 native_assets <- c(
@@ -23,8 +22,31 @@ native_assets <- c(
   "bcn-llvm-linux-x86_64.so" = "976c5d595d254e84464a531d72e36a73141718978f5cb87e123146b0a5c9a15f"
 )
 
-native_root <- function() file.path(tools::R_user_dir("bayescompR", "data"), "backends")
-native_dir <- function() file.path(native_root(), native_release)
+native_state <- new.env(parent = emptyenv())
+# the library installed in this session for each backend
+native_where <- new.env(parent = emptyenv())
+
+# libraries live in <dir>/backends/<release>/, with dir chosen by the user
+native_root <- function(dir) file.path(path.expand(dir), "backends")
+native_file_in <- function(dir, backend) file.path(native_root(dir), native_release, paste0("bcn-", backend, .Platform$dynlib.ext))
+
+# directories searched, only read, for a library not installed in this session
+native_search <- function() c(getOption("bayescompR.backend_dir"), tools::R_user_dir("bayescompR", "data"))
+
+# the library of a backend, or NA when none is installed
+native_file <- function(backend) {
+  f <- native_where[[backend]]
+  if (!is.null(f)) return(f)
+  cand <- vapply(native_search(), native_file_in, "", backend = backend)
+  hit <- cand[file.exists(cand)]
+  if (length(hit)) unname(hit[[1L]]) else NA_character_
+}
+
+native_check_dir <- function(dir) {
+  if (missing(dir) || !is.character(dir) || length(dir) != 1L || is.na(dir) || !nzchar(dir))
+    stop("'dir' must name a directory, such as tempdir() for this session or ",
+         "tools::R_user_dir(\"bayescompR\", \"data\") to keep the library for later sessions", call. = FALSE)
+}
 
 native_sha256 <- function() {
   ns <- asNamespace("tools")
@@ -41,8 +63,6 @@ native_platform <- function() {
 
 native_asset <- function(backend) sprintf("bcn-%s-%s%s", backend, native_platform(), .Platform$dynlib.ext)
 
-native_file <- function(backend) file.path(native_dir(), paste0("bcn-", backend, .Platform$dynlib.ext))
-
 native_hash_ok <- function(file, sha256) {
   sha <- native_sha256()
   !is.null(sha) && identical(unname(sha(file)), sha256)
@@ -52,11 +72,18 @@ native_hash_ok <- function(file, sha256) {
 #'
 #' Downloads the prebuilt shared library of a native backend from the
 #' releases of <https://github.com/adamrsophie/bayescomp-native-rs>, checks
-#' its checksum, stores it in the user data directory
-#' (`tools::R_user_dir("bayescompR", "data")`) and registers the backend, so
-#' models can then be built with `backend = "cranelift"` or `"llvm"`. The
-#' backend is registered again in every later session. Nothing is
-#' downloaded unless this function is called.
+#' its checksum, stores it below `dir` and registers the backend, so models
+#' can then be built with `backend = "cranelift"` or `"llvm"`. Nothing is
+#' downloaded or written unless this function is called, and nothing is
+#' written outside `dir` and the session's temporary directory.
+#'
+#' With `dir = tempdir()` the library lasts for the session. To keep it,
+#' install it in a directory that persists, such as
+#' `tools::R_user_dir("bayescompR", "data")`: a library there, or in the
+#' directory named by `options(bayescompR.backend_dir = )`, is registered
+#' when the package is loaded in later sessions. A library in another
+#' directory is registered by calling this function again with the same
+#' `dir`, which does not download it again.
 #'
 #' The native backends evaluate the log density and its gradient in compiled
 #' code; constraining, generated quantities and random numbers stay in R, so
@@ -74,10 +101,14 @@ native_hash_ok <- function(file, sha256) {
 #' newer. The LLVM libraries link LLVM statically; on Linux they need glibc
 #' 2.35 or newer, libstdc++, zlib, zstd, libffi and libxml2
 #' (`libxml2.so.2`, which distributions with libxml2 2.14 or newer, such as
-#' Ubuntu 26.04, no longer ship), and on macOS they are built and tested on macOS 15 (Apple silicon). Installing
-#' removes the libraries of other releases from the user data directory.
+#' Ubuntu 26.04, no longer ship), and on macOS they are built and tested on
+#' macOS 15 (Apple silicon). Installing removes the libraries of other
+#' releases of this package from `dir` (directories `backends/v*` holding
+#' only backend libraries); no other file is touched.
 #'
 #' @param backend `"cranelift"` or `"llvm"`.
+#' @param dir Directory to install into; it has no default. The library is
+#'   written to `<dir>/backends/<release>/`.
 #' @param path Install a library built locally (for example with `cargo
 #'   build -p bcn-ffi --features cranelift` in bayescomp-native-rs) instead
 #'   of downloading one; its checksum is not checked.
@@ -87,20 +118,21 @@ native_hash_ok <- function(file, sha256) {
 #' @seealso [bayescomp_remove_backend()], [bayescomp_validate_backend()]
 #' @examples
 #' \dontrun{
-#' bayescomp_install_backend("cranelift")
+#' bayescomp_install_backend("cranelift", dir = tempdir())
 #' m <- bayescomp_model("parameters { real mu; } model { mu ~ normal(0, 1); }",
 #'                      backend = "cranelift", allow_fallback = TRUE)
 #' bayescomp_validate_backend(m)
 #' }
 #' @export
-bayescomp_install_backend <- function(backend = c("cranelift", "llvm"), path = NULL, force = FALSE, quiet = FALSE) {
+bayescomp_install_backend <- function(backend = c("cranelift", "llvm"), dir, path = NULL, force = FALSE, quiet = FALSE) {
   backend <- match.arg(backend)
-  dest <- native_file(backend)
+  native_check_dir(dir)
+  dest <- native_file_in(dir, backend)
   if (file.exists(dest) && !force && is.null(path)) {
+    assign(backend, dest, envir = native_where)
     native_register(backend)
     return(invisible(dest))
   }
-  dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
   tmp <- tempfile(fileext = .Platform$dynlib.ext)
   on.exit(unlink(tmp), add = TRUE)
   if (!is.null(path)) {
@@ -133,13 +165,15 @@ bayescomp_install_backend <- function(backend = c("cranelift", "llvm"), path = N
   # copied next to the destination and renamed onto it: the rename is atomic
   # and gives the file a new inode, so a copy mapped by another session is
   # never rewritten
+  dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
   part <- tempfile("bcn-part-", tmpdir = dirname(dest), fileext = .Platform$dynlib.ext)
   if (!file.copy(tmp, part)) stop(sprintf("could not write '%s'", part), call. = FALSE)
   if (!file.rename(part, dest)) {
     unlink(part)
     stop(sprintf("could not replace '%s' (it may be in use); restart R and try again", dest), call. = FALSE)
   }
-  native_prune()
+  assign(backend, dest, envir = native_where)
+  native_prune(dir)
   native_load(backend)
   native_register(backend)
   invisible(dest)
@@ -159,30 +193,40 @@ native_download <- function(url, dest, quiet = TRUE) {
 #' Remove an installed native backend
 #'
 #' Unregisters a backend installed with [bayescomp_install_backend()] and
-#' deletes its library. A library already loaded in the session stays in
-#' memory until R restarts (on Windows the file can only be deleted then).
+#' deletes its library from `dir`, with the directories the installer made
+#' there when they are left empty. A library already loaded in the session
+#' stays in memory until R restarts (on Windows the file can only be deleted
+#' then).
 #' @param backend `"cranelift"` or `"llvm"`.
+#' @param dir The directory the backend was installed into.
 #' @return Invisibly, `TRUE` when a library was removed.
 #' @examples
 #' \dontrun{
-#' bayescomp_remove_backend("cranelift")
+#' bayescomp_remove_backend("cranelift", dir = tempdir())
 #' }
 #' @export
-bayescomp_remove_backend <- function(backend = c("cranelift", "llvm")) {
+bayescomp_remove_backend <- function(backend = c("cranelift", "llvm"), dir) {
   backend <- match.arg(backend)
+  native_check_dir(dir)
   rec <- .backends[[backend]]
   if (!is.null(rec) && isTRUE(rec$downloaded)) rm(list = backend, envir = .backends)
-  f <- native_file(backend)
+  f <- native_file_in(dir, backend)
+  w <- native_where[[backend]]
+  if (!is.null(w) && identical(normalizePath(w, mustWork = FALSE), normalizePath(f, mustWork = FALSE)))
+    rm(list = backend, envir = native_where)
   done <- file.exists(f) && unlink(f) == 0L
-  # empty directories go too
-  for (d in c(native_dir(), native_root())) if (dir.exists(d) && !length(list.files(d, all.files = TRUE, no.. = TRUE))) unlink(d, recursive = TRUE)
+  # the directories the installer made go too when empty
+  for (d in c(dirname(f), native_root(dir))) if (dir.exists(d) && !length(list.files(d, all.files = TRUE, no.. = TRUE))) unlink(d, recursive = TRUE)
   invisible(done)
 }
 
-# the libraries of other releases
-native_prune <- function() {
-  old <- setdiff(list.dirs(native_root(), full.names = FALSE, recursive = FALSE), native_release)
-  if (length(old)) unlink(file.path(native_root(), old), recursive = TRUE)
+# the libraries of other releases below dir: only release directories that
+# hold nothing but backend libraries are removed
+native_prune <- function(dir) {
+  root <- native_root(dir)
+  old <- setdiff(list.dirs(root, full.names = FALSE, recursive = FALSE), native_release)
+  for (d in file.path(root, old[grepl("^v[0-9]+[.][0-9]+[.][0-9]+$", old)]))
+    if (all(startsWith(list.files(d, all.files = TRUE, no.. = TRUE), "bcn-"))) unlink(d, recursive = TRUE)
 }
 
 # load a library and check its interface
@@ -196,7 +240,7 @@ native_open <- function(f, backend) {
   info_sym <- lib$info
   inf <- .C(info_sym, abi = integer(1), engines = integer(1), generation = integer(1))
   if (inf$abi != native_abi)
-    stop(sprintf("the %s backend library has interface version %d, this bayescompR needs %d; run bayescomp_install_backend(\"%s\", force = TRUE)",
+    stop(sprintf("the %s backend library has interface version %d, this bayescompR needs %d; run bayescomp_install_backend(\"%s\", dir = , force = TRUE)",
                  backend, inf$abi, native_abi, backend), call. = FALSE)
   need <- c(cranelift = 2L, llvm = 4L)[[backend]]
   if (bitwAnd(inf$engines, need) == 0L)
@@ -210,8 +254,8 @@ native_load <- function(backend) {
   lib <- native_state[[backend]]
   if (!is.null(lib)) return(lib)
   f <- native_file(backend)
-  if (!file.exists(f))
-    stop(sprintf("the %s backend is not installed; run bayescomp_install_backend(\"%s\")", backend, backend), call. = FALSE)
+  if (is.na(f) || !file.exists(f))
+    stop(sprintf("the %s backend is not installed; run bayescomp_install_backend(\"%s\", dir = )", backend, backend), call. = FALSE)
   lib <- native_open(f, backend)
   assign(backend, lib, envir = native_state)
   lib
@@ -288,6 +332,6 @@ native_utf8 <- function(x) {
 
 .onLoad <- function(libname, pkgname) {
   for (b in c("cranelift", "llvm")) {
-    if (is.null(.backends[[b]]) && file.exists(native_file(b))) try(native_register(b), silent = TRUE)
+    if (is.null(.backends[[b]]) && !is.na(native_file(b))) try(native_register(b), silent = TRUE)
   }
 }
