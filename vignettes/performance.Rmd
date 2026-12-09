@@ -159,11 +159,11 @@ run takes about a fourth of the time. Centering the predictor in
 Chains run one after another by default. Pass `cores` to run them in
 parallel, or set the `mc.cores` option once per session, which every
 function that takes `cores` uses as its default. Chains run in forked
-processes; on Windows, where forking is not available, they run in a socket
-cluster whose workers load the installed package and print their progress
-when they finish. `options(bayescompR.parallel = "psock")` uses a socket
-cluster on any system, and `"fork"` (the default elsewhere) forked
-processes. Each
+processes. Where R cannot fork, on Windows and in front ends such as
+Positron, they run in a socket cluster whose workers load the installed
+package and print their progress when they finish.
+`options(bayescompR.parallel = "psock")` uses a socket cluster on any
+system, and `"fork"` (the default elsewhere) forked processes. Each
 chain has its own random number stream derived from `seed`, so the draws are
 identical whether the chains run in parallel or not.
 
@@ -204,7 +204,7 @@ fit_p$profile
 | Option | Default | Effect |
 |---|---|---|
 | `mc.cores` | 1 | chains run in parallel on this many cores |
-| `bayescompR.parallel` | `"fork"` (`"psock"` on Windows) | how parallel chains run |
+| `bayescompR.parallel` | `"fork"` (`"psock"` where R cannot fork, as on Windows or in Positron) | how parallel chains run |
 | `bayescompR.vectorize` | `TRUE` | the loop vectorization pass |
 | `bayescompR.check_adjoints` | `FALSE` | check the shape of every adjoint (for developers; slow) |
 

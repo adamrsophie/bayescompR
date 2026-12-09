@@ -99,10 +99,10 @@
 #' @param refresh Report progress every `refresh` iterations (0 for quiet).
 #' @param cores Number of chains to run in parallel. Defaults to
 #'   `getOption("mc.cores", 1L)`, so `options(mc.cores = 4)` makes every
-#'   sampler use four cores. Chains run in forked processes, or on Windows
-#'   (and with `options(bayescompR.parallel = "psock")`) in a socket cluster
-#'   whose workers load the installed package and print their progress
-#'   when they finish.
+#'   sampler use four cores. Chains run in forked processes, or in a socket
+#'   cluster whose workers load the installed package and print their
+#'   progress when they finish: on Windows, in R sessions that cannot fork
+#'   (such as Positron's), and with `options(bayescompR.parallel = "psock")`.
 #' @param show_print Show output of Stan `print()` statements.
 #' @param resume A fit from `bayescomp_sample()` to continue: each chain
 #'   starts at its state after the last transition with its adapted step
@@ -126,8 +126,8 @@
 #'   sampling and returns the chains that finished or, when none did, the
 #'   draws kept so far (parallel chains in forked processes are cut to the
 #'   shortest), with a warning and element `interrupted = TRUE`; continue
-#'   with `resume`. Chains on a socket cluster (Windows) cannot be
-#'   interrupted this way.
+#'   with `resume`. Chains on a socket cluster cannot be interrupted this
+#'   way.
 #'   Element `divergences` is a data frame with the chain, the iteration and
 #'   the parameter values at the last point of each divergent NUTS
 #'   trajectory after warmup before its energy error grew too large (`NULL`
@@ -413,11 +413,29 @@ run_forked <- function(n, cores, f) {
   out
 }
 
-# forked processes where available; socket clusters on Windows (or when
-# options(bayescompR.parallel = "psock"))
+# forked processes where R can fork; socket clusters otherwise (Windows,
+# Positron) or when options(bayescompR.parallel = "psock")
 parallel_backend <- function() {
-  b <- getOption("bayescompR.parallel", if (.Platform$OS.type == "windows") "psock" else "fork")
+  b <- getOption("bayescompR.parallel", if (can_fork()) "fork" else "psock")
   match.arg(b, c("fork", "psock"))
+}
+
+# whether this R session can fork: never on Windows, and not in front ends
+# such as Positron that replace forking with an error. Probed once per
+# session; the probe leaves the random number stream alone.
+.fork <- new.env(parent = emptyenv())
+can_fork <- function() {
+  if (is.null(.fork$ok)) {
+    unix <- .Platform$OS.type != "windows"
+    .fork$ok <- unix && tryCatch({
+      parallel::mccollect(parallel::mcparallel(NULL, mc.set.seed = FALSE, silent = TRUE))
+      TRUE
+    }, error = function(e) FALSE)
+    if (unix && !.fork$ok)
+      message("This R session cannot fork processes (Positron, for one, does not allow it): ",
+              "parallel chains run in a socket cluster of new R processes, and other parallel work runs sequentially.")
+  }
+  .fork$ok
 }
 
 # run f(1), ..., f(n) on a socket cluster of `cores` R processes, which

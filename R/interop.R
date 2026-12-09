@@ -27,6 +27,9 @@
 #'   likelihood.
 #' @param r_eff For `loo()`, `TRUE` to compute relative efficiencies from
 #'   the chains, or a vector of them.
+#' @param cores For `loo()`, the number of cores; defaults to
+#'   `getOption("mc.cores", 1L)`, and is one in R sessions that cannot fork
+#'   (such as Positron's), where 'loo' would otherwise fail.
 #' @param ... Passed on (to [loo::loo.array()] for `loo()`).
 #' @return Objects of the classes the generics document.
 #' @examples
@@ -93,7 +96,9 @@ log_posterior.bayescomp_fit <- function(object, ...) {
 
 #' @rdname bayescomp_interop
 #' @exportS3Method loo::loo
-loo.bayescomp_fit <- function(x, variable = "log_lik", r_eff = TRUE, ...) {
+loo.bayescomp_fit <- function(x, variable = "log_lik", r_eff = TRUE, cores = getOption("mc.cores", 1L), ...) {
+  # 'loo' forks for cores > 1 outside Windows
+  if (.Platform$OS.type != "windows" && !can_fork()) cores <- 1L
   # no such generated quantity: take the terms from the model block
   a <- if (identical(variable, "log_lik") && !has_variable(x, variable)) bayescomp_log_lik(x, "array")
        else unclass(fit_draws(x, variable))
@@ -102,10 +107,10 @@ loo.bayescomp_fit <- function(x, variable = "log_lik", r_eff = TRUE, ...) {
     # relative efficiency does not change when each observation's likelihood
     # is rescaled, so shift by its maximum to avoid underflow
     mx <- apply(a, 3L, function(z) { z <- z[is.finite(z)]; if (length(z)) max(z) else 0 })
-    r_eff <- loo::relative_eff(exp(sweep(a, 3L, mx)))
+    r_eff <- loo::relative_eff(exp(sweep(a, 3L, mx)), cores = cores)
   }
   else if (isFALSE(r_eff)) r_eff <- NULL
-  loo::loo(a, r_eff = r_eff, ...)
+  loo::loo(a, r_eff = r_eff, cores = cores, ...)
 }
 
 # draws x elements matrix of one variable, chains stacked

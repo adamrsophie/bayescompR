@@ -457,6 +457,18 @@ test_that("socket cluster chains match sequential draws", {
   expect_identical(a$draws, b$draws)
 })
 
+test_that("sessions that cannot fork use a socket cluster and run other parallel work sequentially", {
+  old_ok <- .fork$ok
+  old_opt <- options(bayescompR.parallel = NULL)
+  on.exit({ .fork$ok <- old_ok; options(old_opt) })
+  .fork$ok <- FALSE
+  expect_identical(parallel_backend(), "psock")
+  expect_identical(eval_rows(function(u) sum(u), matrix(1:4, 2), cores = 2), c(4, 6))
+  expect_identical(par_lapply(1:3, function(x) x * 2, cores = 2), list(2, 4, 6))
+  .fork$ok <- NULL
+  expect_identical(can_fork(), .Platform$OS.type != "windows")
+})
+
 test_that("runtime errors report the Stan statement they arose in", {
   m <- bayescomp_model("parameters { real y; }\nmodel {\n  y ~ normal(0, 1);\n  target += normal_lpdf(y | 0, -1);\n}")
   expect_error(bayescomp_log_prob(m, 0), "Scale parameter is -1.*\\(line 4, column 3\\)", class = "bayescomp_domain_error")

@@ -1,3 +1,12 @@
+# bayescompR (development version)
+
+* Parallel work no longer fails in R sessions that cannot fork, such as
+  Positron's, which replaces forking with an error. Parallel chains run there
+  in a socket cluster of new R processes, as on Windows, with the same draws;
+  the particle moves of `bayescomp_smc()` and the sites of `bayescomp_ep()`
+  run sequentially; and `loo()` on a fit uses one core. A message says so the
+  first time.
+
 # bayescompR 0.1.0
 
 First release.

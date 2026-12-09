@@ -297,7 +297,7 @@ bayescomp_ep <- function(model, sites = 4L, iter = 50L, damping = 0.5, tol = 1e-
 }
 
 par_lapply <- function(X, f, cores = 1L) {
-  if (cores > 1L && length(X) > 1L && .Platform$OS.type != "windows") {
+  if (cores > 1L && length(X) > 1L && can_fork()) {
     # a seed per element drawn from the caller's stream (see bayescomp_smc)
     base <- sample.int(.Machine$integer.max - length(X), 1L)
     mc_checked(parallel::mclapply(seq_along(X), function(i) { set.seed(base + i); f(X[[i]]) },

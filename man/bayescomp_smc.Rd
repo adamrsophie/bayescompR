@@ -60,7 +60,8 @@ optimal acceptance rates between stages.}
 
 \item{seed}{Random seed.}
 
-\item{cores}{Workers for the particle moves (forked, not on Windows);
+\item{cores}{Workers for the particle moves (forked processes; the moves
+run sequentially where R cannot fork, as on Windows or in Positron);
 defaults to \code{getOption("mc.cores", 1L)}.}
 }
 \value{

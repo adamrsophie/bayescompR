@@ -212,7 +212,7 @@ sampler, so a program can, for example, give each chain its own start.
 | Eigenvectors, singular vectors | may differ from CmdStan by sign or phase per column |
 | Random numbers | R's generator, so draws differ from CmdStan's for the same seed |
 | External C++ functions | supplied as R functions through `functions =` |
-| Parallel chains | forked processes, or a socket cluster on Windows |
+| Parallel chains | forked processes, or a socket cluster where R cannot fork (Windows, Positron) |
 
 ## The standard library
 

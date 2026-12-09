@@ -46,7 +46,8 @@
 #'   `"multinomial"`.
 #' @param max_stages Maximum number of temperatures.
 #' @param seed Random seed.
-#' @param cores Workers for the particle moves (forked, not on Windows);
+#' @param cores Workers for the particle moves (forked processes; the moves
+#'   run sequentially where R cannot fork, as on Windows or in Positron);
 #'   defaults to `getOption("mc.cores", 1L)`.
 #' @return A `bayescomp_fit` with method `"smc"` and elements
 #'   `log_evidence` (log normalizing constant estimate), `betas`
@@ -200,7 +201,7 @@ smc_rwm_move <- function(U, lg, lpv, beta, scale, Lc, log_g, lp, cores) {
 }
 
 eval_rows <- function(f, U, cores = 1L) {
-  if (cores > 1L && .Platform$OS.type != "windows") {
+  if (cores > 1L && can_fork()) {
     ch <- split(seq_len(nrow(U)), cut(seq_len(nrow(U)), cores, labels = FALSE))
     unlist(mc_checked(parallel::mclapply(ch, function(ix) vapply(ix, function(i) f(U[i, ]), 0), mc.cores = cores)), use.names = FALSE)
   } else {
@@ -290,7 +291,7 @@ smc_gradient_moves <- function(U, lg, lpv, beta, mu, L, Lc, eps, kernel, hmc_ste
     }
     c(u, st$lg, st$lp, acc_sum / steps)
   }
-  rows <- if (cores > 1L && .Platform$OS.type != "windows") {
+  rows <- if (cores > 1L && can_fork()) {
     # each particle gets its own seed drawn from the chain's stream at every
     # stage; the streams mclapply derives would start a few draws apart from
     # one stage to the next and repeat each other's numbers

@@ -25,7 +25,13 @@
 
 \method{log_posterior}{bayescomp_fit}(object, ...)
 
-\method{loo}{bayescomp_fit}(x, variable = "log_lik", r_eff = TRUE, ...)
+\method{loo}{bayescomp_fit}(
+  x,
+  variable = "log_lik",
+  r_eff = TRUE,
+  cores = getOption("mc.cores", 1L),
+  ...
+)
 
 \method{log_lik}{bayescomp_fit}(object, variable = "log_lik", ...)
 
@@ -41,6 +47,10 @@ likelihood.}
 
 \item{r_eff}{For \code{loo()}, \code{TRUE} to compute relative efficiencies from
 the chains, or a vector of them.}
+
+\item{cores}{For \code{loo()}, the number of cores; defaults to
+\code{getOption("mc.cores", 1L)}, and is one in R sessions that cannot fork
+(such as Positron's), where 'loo' would otherwise fail.}
 }
 \value{
 Objects of the classes the generics document.

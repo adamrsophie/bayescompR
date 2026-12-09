@@ -143,10 +143,10 @@ divergence and adapts faster (Seyboldt et al. 2026, as in nutpie).}
 
 \item{cores}{Number of chains to run in parallel. Defaults to
 \code{getOption("mc.cores", 1L)}, so \code{options(mc.cores = 4)} makes every
-sampler use four cores. Chains run in forked processes, or on Windows
-(and with \code{options(bayescompR.parallel = "psock")}) in a socket cluster
-whose workers load the installed package and print their progress
-when they finish.}
+sampler use four cores. Chains run in forked processes, or in a socket
+cluster whose workers load the installed package and print their
+progress when they finish: on Windows, in R sessions that cannot fork
+(such as Positron's), and with \code{options(bayescompR.parallel = "psock")}.}
 
 \item{show_print}{Show output of Stan \code{print()} statements.}
 
@@ -178,8 +178,8 @@ A \code{bayescomp_fit} object. An interrupt (Ctrl-C or Esc) stops
 sampling and returns the chains that finished or, when none did, the
 draws kept so far (parallel chains in forked processes are cut to the
 shortest), with a warning and element \code{interrupted = TRUE}; continue
-with \code{resume}. Chains on a socket cluster (Windows) cannot be
-interrupted this way.
+with \code{resume}. Chains on a socket cluster cannot be interrupted this
+way.
 Element \code{divergences} is a data frame with the chain, the iteration and
 the parameter values at the last point of each divergent NUTS
 trajectory after warmup before its energy error grew too large (\code{NULL}
