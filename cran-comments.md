@@ -26,8 +26,8 @@ This is a resubmission. In this version I have:
     `bayescomp_stansummary()`. `bugs(codaPkg = TRUE)` writes to
     `working.directory`, or to `tempdir()` when it is not given. Parallel
     chains report progress through files from `tempfile()`.
-  - `jags()` and `bugs()` no longer have a default `model.file`; it was
-    only read, never written, but it looked like a default path.
+  - `jags()` and `bugs()`, new in this version, have no default
+    `model.file`; the file is only read.
   - Examples, vignettes and tests write only to `tempdir()` or
     `tempfile()`. Tests of the backend installer set `R_USER_DATA_DIR` to
     a temporary directory, and plotting tests draw on `pdf(NULL)`.
