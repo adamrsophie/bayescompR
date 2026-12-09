@@ -41,12 +41,10 @@ release.
 
 ## Test environments
 
-* GitHub Actions: Ubuntu (R release and R devel), macOS (R release),
-  Windows (R release)
+* GitHub Actions: Ubuntu (R release and R devel), Windows (R release)
 * GitHub Actions, Ubuntu R devel with `NOT_CRAN` unset, as CRAN runs the checks
-* R-hub: Linux, macOS, Windows
-* win-builder: R devel
-* local: macOS (R release), `R CMD check --as-cran --run-donttest`
+* local: macOS (R release), `R CMD check --as-cran --run-donttest` on the
+  tarball, with `NOT_CRAN` unset
 
 ## R CMD check results
 
