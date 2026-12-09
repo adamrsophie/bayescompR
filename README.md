@@ -25,6 +25,10 @@ algorithms with CmdStan's adaptation, output files and diagnostics.
 There is nothing to compile. Models start in a fraction of a second, run
 wherever R runs, and need no C++ toolchain, CmdStan or rstan.
 
+Models written in the BUGS language run too, without JAGS, OpenBUGS or
+NIMBLE: `jags()`, `bugs()`, `jags.model()` and `nimbleMCMC()` take the
+arguments and return the results of R2jags, R2OpenBUGS, rjags and nimble.
+
 bayescompR is an independent implementation. It is not affiliated with
 or endorsed by the Stan Development Team or NumFOCUS; "Stan" refers to the
 language specification it implements.
@@ -73,6 +77,19 @@ summary(fit, c("mu", "tau", "theta"))
 bayescomp_diagnose(fit)
 loo::loo(fit)                       # pointwise terms come from the model block
 yrep <- bayescomp_posterior_predict(fit)
+```
+
+A BUGS model, as R2jags would run it:
+
+```r
+code <- "model {
+  for (i in 1:N) { y[i] ~ dnorm(mu, tau) }
+  mu ~ dnorm(0, 1.0E-4)
+  tau ~ dgamma(0.01, 0.01)
+}"
+fit <- jags(list(y = c(1.2, 0.8, 1.9, 1.1), N = 4), NULL, c("mu", "tau"), code,
+            n.chains = 2, n.iter = 2000, jags.seed = 1)
+fit$BUGSoutput$summary
 ```
 
 ## Features
@@ -139,8 +156,9 @@ compiled Stan. Its compiler works to keep the gap small:
 A gradient of a small hierarchical model costs well under a millisecond.
 The typed, versioned IR (`bayescomp_ir()`) and the backend registry let
 native backends compile the same model to machine code.
-`bayescomp_install_backend("cranelift")` (or `"llvm"`) downloads a
-prebuilt backend library, so no compiler is needed; see
+`bayescomp_install_backend("cranelift", dir = tempdir())` (or `"llvm"`)
+downloads a prebuilt backend library into the directory you name, so no
+compiler is needed; see
 `vignette("backends")` and `vignette("performance")`.
 
 ## Documentation
@@ -160,6 +178,7 @@ and these vignettes:
 | `vignette("performance")` | Writing fast models; parallel chains |
 | `vignette("autodiff-and-transforms")` | The AD tape and the constraining transforms |
 | `vignette("backends")` | The IR and the interface for native backends |
+| `vignette("bugs")` | BUGS models through the R2jags, rjags, R2OpenBUGS and nimble interfaces |
 | `vignette("validation")` | How correctness is checked, including simulation based calibration |
 
 ## Citation

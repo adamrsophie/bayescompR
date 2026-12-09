@@ -12,7 +12,7 @@ year <- c(year_in(meta$`Date/Publication`), year_in(meta$Packaged),
 bibentry(
   bibtype  = "Manual",
   key      = "sophie2026bayescompR",
-  title    = "{bayescompR}: Pure {R} Implementation of the {Stan} Modeling Language",
+  title    = "{bayescompR}: Bayesian Inference for {Stan} and {BUGS} Models",
   author   = person("Adam R", "Sophie"),
   year     = year,
   note     = paste("R package version", ver),

@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "@id": "https://github.com/adamrsophie/bayescompR",
   "name": "bayescompR",
-  "description": "A pure R implementation of the Stan modeling language (version 2.40) and of many inference algorithms. Stan programs are parsed, type checked and compiled into R closures on a reverse mode automatic differentiation tape, and fitted with the No-U-Turn sampler and the other CmdStan methods (optimization, Laplace approximation, ADVI, Pathfinder, generated quantities), with CmdStan's adaptation, output files and diagnostics, as well as many further samplers and approximations. No C++ compiler, CmdStan or rstan is required. Not affiliated with or endorsed by the Stan Development Team or NumFOCUS.",
+  "description": "An independent implementation of the Stan modeling language (version 2.40) and of many inference algorithms, with front ends for models in the BUGS language. Stan programs are parsed, type checked and compiled into R closures on a reverse mode automatic differentiation tape, and fitted with the No-U-Turn sampler and the other CmdStan methods (optimization, Laplace approximation, ADVI, Pathfinder, generated quantities), with CmdStan's adaptation, output files and diagnostics, as well as many further samplers and approximations. BUGS models run through functions with the arguments and results of R2jags, rjags, R2OpenBUGS and nimble. No C++ compiler and no Stan or BUGS software is required. Not affiliated with or endorsed by the Stan Development Team or NumFOCUS.",
   "codeRepository": "https://github.com/adamrsophie/bayescompR",
   "url": "https://adamrsophie.github.io/bayescompR/",
   "issueTracker": "https://github.com/adamrsophie/bayescompR/issues",
